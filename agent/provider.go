@@ -160,11 +160,11 @@ func compactionConfig(windowTokens int) *compaction.Config {
 
 // FromEnv resolves the LLM provider config:
 //
-//	ARTEX_LLM_PROVIDER = anthropic|openai|openai-responses|ollama|ollama-remote|bedrock|bedrock-converse (default: inferred from keys)
+//	ARTEX_LLM_PROVIDER = anthropic|openai|openai-responses|ollama|ollama-remote|bedrock|bedrock-converse|orcarouter|nodecode (default: inferred from keys)
 //	ARTEX_LLM_MODEL    = model id        (default: per provider)
 //	ARTEX_LLM_BASE_URL = endpoint        (optional)
 //	ARTEX_LLM_PROXY    = proxy URL        (optional; http/https/socks5)
-//	ANTHROPIC_API_KEY / OPENAI_API_KEY / BEDROCK_API_KEY = credentials
+//	ANTHROPIC_API_KEY / OPENAI_API_KEY / BEDROCK_API_KEY / ORCAROUTER_API_KEY / NODECODE_API_KEY = credentials
 //	ARTEX_OLLAMA_REMOTE_TOKEN = optional remote gateway token (never inherits cloud keys)
 func FromEnv() (Config, bool) {
 	prov := strings.ToLower(strings.TrimSpace(os.Getenv("ARTEX_LLM_PROVIDER")))
@@ -232,6 +232,18 @@ func FromEnv() (Config, bool) {
 		c.BaseURL = openAIChatBaseURL(c.BaseURL)
 		if strings.TrimSpace(c.Model) == "" {
 			c.Model = OrcaRouterDefaultModel
+		}
+	case "nodecode":
+		// Named first-class provider speaking the OpenAI chat-completions wire
+		// format against api.nodecode.ai/v1 with Cyber v1 as the default model.
+		c.Format = llm.FormatOpenAI
+		c.APIKey = strings.TrimSpace(os.Getenv(NodecodeAPIKeyEnv))
+		if strings.TrimSpace(c.BaseURL) == "" {
+			c.BaseURL = NodecodeAPIBase
+		}
+		c.BaseURL = openAIChatBaseURL(c.BaseURL)
+		if strings.TrimSpace(c.Model) == "" {
+			c.Model = NodecodeDefaultModel
 		}
 	case "ollama-remote":
 		c.Format = llm.FormatOpenAI
@@ -333,6 +345,17 @@ func ConfigFrom(provider, model, baseURL, apiKey, proxy string) Config {
 		c.BaseURL = openAIChatBaseURL(c.BaseURL)
 		if c.Model == "" {
 			c.Model = OrcaRouterDefaultModel
+		}
+	case "nodecode":
+		c.Format = llm.FormatOpenAI
+		if c.BaseURL == "" {
+			c.BaseURL = NodecodeAPIBase
+		}
+		// provider appends "/chat/completions"; tolerate a full endpoint URL.
+		c.BaseURL = openAIChatBaseURL(c.BaseURL)
+		if c.Model == "" {
+			c.Model = NodecodeDefaultModel
+		}
 	case "ollama-remote":
 		c.Format = llm.FormatOpenAI
 		c.ContextWindowK = minWindowK
@@ -454,6 +477,10 @@ func (c Config) IsRemoteOllama() bool { return c.ProviderID == ollamaendpoint.Re
 // It shares the OpenAI chat wire format but keeps its own identity and origin.
 func (c Config) IsOrcaRouter() bool { return c.ProviderID == OrcaRouterProviderID }
 
+// IsNodecode reports whether this config uses the named Nodecode provider.
+// It shares the OpenAI chat wire format while keeping its own identity and defaults.
+func (c Config) IsNodecode() bool { return c.ProviderID == NodecodeProviderID }
+
 // IsBedrock reports whether this config uses the Bedrock Claude Messages API.
 func (c Config) IsBedrock() bool { return c.ProviderID == "bedrock" }
 
@@ -470,6 +497,9 @@ func (c Config) Provider() string {
 	}
 	if c.IsOrcaRouter() {
 		return OrcaRouterProviderID
+	}
+	if c.IsNodecode() {
+		return NodecodeProviderID
 	}
 	if c.IsBedrock() {
 		return "bedrock"

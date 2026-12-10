@@ -3309,6 +3309,7 @@
         "converse": "Amazon Bedrock (Converse · 범용)",
         "marketplace": "Amazon Bedrock Marketplace (InvokeModel)",
         "orcarouter": "OrcaRouter Cyber Inference",
+        "nodecode": "Nodecode (Cyber v1)",
         "ollamaRemote": "Ollama (원격 서버)"
       },
       "model": {
@@ -3347,7 +3348,8 @@
         "bedrockLabel": "Amazon Bedrock API Key (필수)",
         "bedrockPlaceholder": "Amazon Bedrock API 키",
         "bedrockHint": "Amazon Bedrock API 키를 입력하세요. 새 프로필에 필요하며 저장 후에는 마스킹됩니다.",
-        "orcaHint": "OrcaRouter Console에서 발급한 sk-orca-… 키를 입력하세요. 키는 서버에만 저장됩니다."
+        "orcaHint": "OrcaRouter Console에서 발급한 sk-orca-… 키를 입력하세요. 키는 서버에만 저장됩니다.",
+        "nodecodeHint": "Nodecode 계정에서 발급한 sk-nc-... API 키를 입력하세요. 키는 서버에만 저장됩니다."
       },
       "marketplace": {
         "region": "엔드포인트 리전: {region}",
@@ -3455,6 +3457,13 @@
         "defaultLabel": "기본 모델",
         "cyberLabel": "보안 팀 권장 cyber 모델(비즈니스 검증 후 사용 가능)",
         "cyberHint": "사용 가능한 모델은 계정의 실제 카탈로그에서 확인합니다. 목록을 새로고침하면 현재 키로 호출 가능한 모델만 표시됩니다."
+      },
+      "nodecode": {
+        "intro": "승인된 보안 검증 및 침해 조사 작업을 위한 Zero Data Retention(ZDR) OpenAI 호환 추론 제공자입니다.",
+        "docsLink": "Cyber v1 문서",
+        "keysLink": "API 키 발급",
+        "defaultLabel": "기본 모델",
+        "catalogHint": "새로고침 버튼으로 /v1/models 카탈로그의 채팅 지원 모델을 불러올 수 있습니다."
       },
       "remote": {
         "urlLabel": "원격 Ollama 서버 URL",
