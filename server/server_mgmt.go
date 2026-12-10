@@ -2124,7 +2124,7 @@ func (s *Server) pgListModels(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	if apiKey == "" && provider != "ollama" {
+	if apiKey == "" && provider != "ollama" && provider != agent.NodecodeProviderID {
 		writeJSON(w, 200, map[string]any{"ok": false, "error": errMgmtNoAPIKey})
 		return
 	}
@@ -2137,6 +2137,14 @@ func (s *Server) pgListModels(w http.ResponseWriter, r *http.Request) {
 	// leak into the selector through a fallback path.
 	if provider == agent.OrcaRouterProviderID {
 		s.listOrcaRouterModels(w, r, baseURL, apiKey, req.Proxy)
+		return
+	}
+
+	// Nodecode exposes a public /v1/models catalog whose records declare a kind
+	// ("chat" vs "image"). Filter to chat-capable models so non-chat endpoints
+	// never appear in the LLM profile picker.
+	if provider == agent.NodecodeProviderID {
+		s.listNodecodeModels(w, r, baseURL, apiKey, req.Proxy)
 		return
 	}
 
@@ -2294,6 +2302,46 @@ func (s *Server) listOrcaRouterModels(w http.ResponseWriter, r *http.Request, ba
 		return
 	}
 	models, err := agent.ParseOrcaRouterCatalog(body)
+	if err != nil {
+		writeJSON(w, 200, map[string]any{"ok": false, "error": err.Error()})
+		return
+	}
+	writeJSON(w, 200, map[string]any{"ok": true, "models": models})
+}
+
+func (s *Server) listNodecodeModels(w http.ResponseWriter, r *http.Request, baseURL, apiKey, proxy string) {
+	transport := &http.Transport{}
+	if p := strings.TrimSpace(proxy); p != "" {
+		if pu, err := url.Parse(p); err == nil {
+			transport.Proxy = http.ProxyURL(pu)
+		}
+	}
+	client := &http.Client{Transport: transport, Timeout: 20 * time.Second}
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet,
+		agent.NodecodeModelsURL(baseURL), nil)
+	if err != nil {
+		writeJSON(w, 200, map[string]any{"ok": false, "error": errMgmtBuildReqFail + err.Error()})
+		return
+	}
+	req.Header.Set("Accept", "application/json")
+	if key := strings.TrimSpace(apiKey); key != "" && !strings.ContainsAny(key, "\r\n") {
+		req.Header.Set("Authorization", "Bearer "+key)
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		writeJSON(w, 200, map[string]any{"ok": false, "error": errMgmtReqFail + err.Error()})
+		return
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if resp.StatusCode != http.StatusOK {
+		writeJSON(w, 200, map[string]any{
+			"ok":    false,
+			"error": fmt.Sprintf(errMgmtAPIReturned, resp.StatusCode, string(body[:min(len(body), 512)])),
+		})
+		return
+	}
+	models, err := agent.ParseNodecodeCatalog(body)
 	if err != nil {
 		writeJSON(w, 200, map[string]any{"ok": false, "error": err.Error()})
 		return

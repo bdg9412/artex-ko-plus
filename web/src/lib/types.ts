@@ -1051,6 +1051,7 @@ export interface LLMProfile {
     | "bedrock"
     | "bedrock-converse"
     | "orcarouter"
+    | "nodecode"
     | "bedrock-marketplace";
   base_url?: string;
   proxy?: string;

@@ -51,6 +51,12 @@ import {
   daybreakRequestProgram,
 } from "@/lib/daybreak-profile";
 import {
+  NODECODE_API_BASE,
+  NODECODE_DEFAULT_MODEL,
+  NODECODE_DOCS_URL,
+  NODECODE_KEYS_URL,
+} from "@/lib/nodecode-catalog";
+import {
   ORCAROUTER_API_BASE,
   ORCAROUTER_CYBER_MODELS,
   ORCAROUTER_CYBER_MODELS_RECOMMENDED,
@@ -111,6 +117,7 @@ const MODEL_PLACEHOLDERS: Record<LLMProfile["format"], string> = {
   "bedrock-marketplace":
     "arn:aws:sagemaker:us-east-1:123456789012:endpoint/my-model",
   orcarouter: ORCAROUTER_DEFAULT_MODEL,
+  nodecode: NODECODE_DEFAULT_MODEL,
 };
 const BASE_URL_PLACEHOLDERS: Record<LLMProfile["format"], string> = {
   anthropic: "https://api.openai.com/v1",
@@ -122,6 +129,7 @@ const BASE_URL_PLACEHOLDERS: Record<LLMProfile["format"], string> = {
   "bedrock-converse": BEDROCK_CONVERSE_BASE_URL_EXAMPLE,
   "bedrock-marketplace": MARKETPLACE_BASE_URL_EXAMPLE,
   orcarouter: ORCAROUTER_API_BASE,
+  nodecode: NODECODE_API_BASE,
 };
 const BASE_URL_LABEL_KEYS = {
   anthropic: "profile.baseUrl.label",
@@ -133,6 +141,7 @@ const BASE_URL_LABEL_KEYS = {
   "bedrock-converse": "profile.baseUrl.converseLabel",
   "bedrock-marketplace": "profile.baseUrl.marketplaceLabel",
   orcarouter: "profile.baseUrl.label",
+  nodecode: "profile.baseUrl.label",
 } as const;
 const MAX_TOKENS_HINT_KEYS = {
   anthropic: "profile.maxTokens.hint",
@@ -144,6 +153,7 @@ const MAX_TOKENS_HINT_KEYS = {
   "bedrock-converse": "profile.maxTokens.converseHint",
   "bedrock-marketplace": "profile.maxTokens.marketplaceHint",
   orcarouter: "profile.maxTokens.hint",
+  nodecode: "profile.maxTokens.hint",
 } as const;
 const RATE_HINT_KEYS = {
   anthropic: "profile.rateHint",
@@ -155,6 +165,7 @@ const RATE_HINT_KEYS = {
   "bedrock-converse": "profile.rateHint",
   "bedrock-marketplace": "profile.rateHintMarketplace",
   orcarouter: "profile.rateHint",
+  nodecode: "profile.rateHint",
 } as const;
 const fromStore = (v?: string) => (v ? v : NONE);
 const toStore = (v: string) => (v === NONE ? "" : v);
@@ -648,10 +659,12 @@ function ProfileSheet({
   const marketplace = format === "bedrock-marketplace";
   const converse = format === "bedrock-converse";
   const isOrcaRouter = format === "orcarouter";
+  const isNodecode = format === "nodecode";
   const singleResponse = marketplace || converse;
   const bedrockKeyFormat = format === "bedrock" || converse || marketplace;
   let apiKeyPlaceholder = "sk-…";
   if (isOrcaRouter) apiKeyPlaceholder = "sk-orca-…";
+  else if (isNodecode) apiKeyPlaceholder = "sk-nc-...";
   else if (bedrockKeyFormat)
     apiKeyPlaceholder = t("profile.apiKey.bedrockPlaceholder");
   if (remote) apiKeyPlaceholder = t("profile.remote.tokenPlaceholder");
@@ -688,6 +701,11 @@ function ProfileSheet({
     if (next === "orcarouter") {
       // Named provider defaults: its own API origin and its default routing model.
       applyOrcaRouterDefaults();
+      return;
+    }
+    if (next === "nodecode") {
+      // Named provider defaults: api.nodecode.ai/v1 and nodecode-cyber-v1.
+      applyNodecodeDefaults();
       return;
     }
     if (isOllamaFormat(next)) {
@@ -757,6 +775,13 @@ function ProfileSheet({
   function applyOrcaRouterDefaults() {
     setBaseUrl(ORCAROUTER_API_BASE);
     setModel(ORCAROUTER_DEFAULT_MODEL);
+    setModels([]);
+    setOrcaCatalog(null);
+  }
+
+  function applyNodecodeDefaults() {
+    setBaseUrl(NODECODE_API_BASE);
+    setModel(NODECODE_DEFAULT_MODEL);
     setModels([]);
     setOrcaCatalog(null);
   }
@@ -1047,6 +1072,9 @@ function ProfileSheet({
                   <SelectItem value="orcarouter">
                     {t("profile.format.orcarouter")}
                   </SelectItem>
+                  <SelectItem value="nodecode">
+                    {t("profile.format.nodecode")}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1213,6 +1241,41 @@ function ProfileSheet({
                 ))}
                 <p className="text-muted-foreground">
                   {t("profile.orcarouter.cyberHint")}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {isNodecode && (
+            <div className="-mt-2 grid gap-2 rounded-lg border p-3 text-xs">
+              <p className="text-muted-foreground">
+                {t("profile.nodecode.intro")}
+              </p>
+              <div className="flex flex-wrap gap-x-3 gap-y-1">
+                <a
+                  className="underline underline-offset-2"
+                  href={NODECODE_DOCS_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t("profile.nodecode.docsLink")}
+                </a>
+                <a
+                  className="underline underline-offset-2"
+                  href={NODECODE_KEYS_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t("profile.nodecode.keysLink")}
+                </a>
+              </div>
+              <div className="grid gap-1">
+                <p className="font-medium">
+                  {t("profile.nodecode.defaultLabel")}
+                </p>
+                <code className="font-mono">{NODECODE_DEFAULT_MODEL}</code>
+                <p className="text-muted-foreground">
+                  {t("profile.nodecode.catalogHint")}
                 </p>
               </div>
             </div>
@@ -1443,6 +1506,19 @@ function ProfileSheet({
                     rel="noreferrer"
                   >
                     OrcaRouter
+                  </a>
+                </p>
+              )}
+              {isNodecode && (
+                <p className="text-muted-foreground text-xs">
+                  {t("profile.apiKey.nodecodeHint")}{" "}
+                  <a
+                    className="underline underline-offset-2"
+                    href={NODECODE_KEYS_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Nodecode
                   </a>
                 </p>
               )}

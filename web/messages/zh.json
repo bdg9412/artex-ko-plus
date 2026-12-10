@@ -3309,6 +3309,7 @@
         "converse": "Amazon Bedrock（Converse · 通用）",
         "marketplace": "Amazon Bedrock Marketplace（InvokeModel）",
         "orcarouter": "OrcaRouter Cyber Inference",
+        "nodecode": "Nodecode (Cyber v1)",
         "ollamaRemote": "Ollama（远程服务器）"
       },
       "model": {
@@ -3347,7 +3348,8 @@
         "bedrockLabel": "Amazon Bedrock API Key（必填）",
         "bedrockPlaceholder": "Amazon Bedrock API 密钥",
         "bedrockHint": "填写 Amazon Bedrock API 密钥。新配置必填；保存后密钥将被隐藏。",
-        "orcaHint": "请输入在 OrcaRouter Console 签发的 sk-orca-… 密钥，密钥只保存在服务端。"
+        "orcaHint": "请输入在 OrcaRouter Console 签发的 sk-orca-… 密钥，密钥只保存在服务端。",
+        "nodecodeHint": "请输入在 Nodecode 账号中签发的 sk-nc-... API 密钥，密钥只保存在服务端。"
       },
       "marketplace": {
         "region": "端点区域：{region}",
@@ -3455,6 +3457,13 @@
         "defaultLabel": "默认模型",
         "cyberLabel": "面向安全团队推荐的 cyber 模型（需通过业务验证）",
         "cyberHint": "可用模型以账号的真实目录为准，刷新列表后只显示当前密钥可调用的模型。"
+      },
+      "nodecode": {
+        "intro": "面向授权安全验证与应急响应工作的零数据留存（ZDR）OpenAI 兼容推理提供方。",
+        "docsLink": "Cyber v1 文档",
+        "keysLink": "获取 API 密钥",
+        "defaultLabel": "默认模型",
+        "catalogHint": "点击刷新按钮即可从 /v1/models 目录加载支持聊天的模型列表。"
       },
       "remote": {
         "urlLabel": "远程 Ollama 服务 URL",
