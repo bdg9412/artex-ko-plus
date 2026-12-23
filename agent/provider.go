@@ -333,6 +333,7 @@ func ConfigFrom(provider, model, baseURL, apiKey, proxy string) Config {
 		c.BaseURL = openAIChatBaseURL(c.BaseURL)
 		if c.Model == "" {
 			c.Model = OrcaRouterDefaultModel
+		}
 	case "ollama-remote":
 		c.Format = llm.FormatOpenAI
 		c.ContextWindowK = minWindowK
